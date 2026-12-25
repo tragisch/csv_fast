@@ -11,84 +11,93 @@ module(
 
 # Auto-generate optimized bazelrc from best practices
 # To update: bazel run @@//tools:preset.update
-bazel_dep(name = "bazelrc-preset.bzl", version = "0.4.2")
+bazel_dep(name = "bazelrc-preset.bzl", version = "0.4.2", dev_dependency = True)
 
 ######################################################################
 # Environment & Tooling
 ######################################################################
 
 # Environment variable management
-bazel_dep(name = "bazel_env.bzl", version = "0.5.0")
+bazel_dep(name = "bazel_env.bzl", version = "0.5.0", dev_dependency = True)
 
 # Hub-based dependency management for tools
-bazel_dep(name = "rules_multitool", version = "1.9.0")
+bazel_dep(name = "rules_multitool", version = "1.9.0", dev_dependency = True)
 
-multitool = use_extension("@rules_multitool//multitool:extension.bzl", "multitool")
+multitool = use_extension(
+    "@rules_multitool//multitool:extension.bzl",
+    "multitool",
+    dev_dependency = True,
+)
 multitool.hub(lockfile = "//tools:tools.lock.json")
 use_repo(multitool, "multitool")
 
-register_toolchains("@multitool//toolchains:all")
+register_toolchains("@multitool//toolchains:all", dev_dependency = True)
 
 ######################################################################
 # Core Build Tools & Platforms
 ######################################################################
 
-bazel_dep(name = "platforms", version = "1.0.0")
+bazel_dep(name = "platforms", version = "1.0.0", dev_dependency = True)
 bazel_dep(name = "rules_cc", version = "0.2.16")
-bazel_dep(name = "bazel_skylib", version = "1.9.0")
-bazel_dep(name = "cgrindel_bazel_starlib", version = "0.25.0")
-bazel_dep(name = "rules_shell", version = "0.6.1")
-bazel_dep(name = "depend_on_what_you_use", version = "0.12.0")
-bazel_dep(name = "rules_license", version = "1.0.0")
+bazel_dep(name = "bazel_skylib", version = "1.9.0", dev_dependency = True)
+bazel_dep(name = "cgrindel_bazel_starlib", version = "0.25.0", dev_dependency = True)
+bazel_dep(name = "rules_shell", version = "0.6.1", dev_dependency = True)
+bazel_dep(name = "depend_on_what_you_use", version = "0.12.0", dev_dependency = True)
+bazel_dep(name = "rules_license", version = "1.0.0", dev_dependency = True)
 
 ######################################################################
 # Formatting (clang-format + buildifier)
 ######################################################################
 
-bazel_dep(name = "aspect_rules_lint", version = "2.0.0")
-bazel_dep(name = "buildifier_prebuilt", version = "8.2.1.2")
-bazel_dep(name = "buildozer", version = "8.2.1")
+bazel_dep(name = "aspect_rules_lint", version = "2.0.0", dev_dependency = True)
+bazel_dep(name = "buildifier_prebuilt", version = "8.2.1.2", dev_dependency = True)
+bazel_dep(name = "buildozer", version = "8.2.1", dev_dependency = True)
 
 ######################################################################
 # Developer Tools (BCR)
 ######################################################################
 
-bazel_dep(name = "rules_java", version = "9.0.3")
-bazel_dep(name = "rules_python", version = "1.7.0")
+bazel_dep(name = "rules_java", version = "9.0.3", dev_dependency = True)
+bazel_dep(name = "rules_python", version = "1.7.0", dev_dependency = True)
 
 ######################################################################
 # LLVM Toolchain (for consistent C/C++ across macOS & Linux)
 ######################################################################
 
-bazel_dep(name = "toolchains_llvm", version = "1.6.0")
+bazel_dep(name = "toolchains_llvm", version = "1.6.0", dev_dependency = True)
 
-llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
+llvm = use_extension(
+    "@toolchains_llvm//toolchain/extensions:llvm.bzl",
+    "llvm",
+    dev_dependency = True,
+)
 llvm.toolchain(llvm_version = "20.1.0")
 use_repo(llvm, "llvm_toolchain")
 use_repo(llvm, "llvm_toolchain_llvm")
 
-register_toolchains("@llvm_toolchain//:all")
+register_toolchains("@llvm_toolchain//:all", dev_dependency = True)
 
 ######################################################################
 # Apple Support (for macOS system frameworks)
 ######################################################################
 
-bazel_dep(name = "apple_support", version = "1.24.3")
+bazel_dep(name = "apple_support", version = "1.24.3", dev_dependency = True)
 
 apple_cc_configure = use_extension(
     "@apple_support//crosstool:setup.bzl",
     "apple_cc_configure_extension",
+    dev_dependency = True,
 )
 use_repo(apple_cc_configure, "local_config_apple_cc", "local_config_apple_cc_toolchains")
 
-register_toolchains("@local_config_apple_cc_toolchains//:all")
+register_toolchains("@local_config_apple_cc_toolchains//:all", dev_dependency = True)
 
 ######################################################################
 # Testing & Development Tools
 ######################################################################
 
-bazel_dep(name = "google_benchmark", version = "1.9.2")
-bazel_dep(name = "rules_foreign_cc", version = "0.14.0")
+bazel_dep(name = "google_benchmark", version = "1.9.2", dev_dependency = True)
+bazel_dep(name = "rules_foreign_cc", version = "0.14.0", dev_dependency = True)
 
 #############################
 # Coverage Report (bazelcov)
