@@ -794,6 +794,9 @@ CsvStatus csv_reader_next_row(CsvReader *handle, CsvStringView *out_row)
                 return CsvSetStatus(handle, CSV_STATUS_PARSE_ERROR);
 
             CsvResetRowScanState(handle);
+            if (memchr(handle->auxbuf, '\0', handle->auxbufPos))
+                return CsvSetStatus(handle, CSV_STATUS_PARSE_ERROR);
+
             out_row->ptr = (char*)handle->auxbuf;
             out_row->len = handle->auxbufPos;
             return CsvSetStatus(handle, CSV_STATUS_OK);
@@ -834,6 +837,8 @@ CsvStatus csv_reader_next_row(CsvReader *handle, CsvStringView *out_row)
 
             /* reset auxbuf position */
             handle->auxbufPos = 0;
+            if (memchr(p, '\0', rowLen))
+                return CsvSetStatus(handle, CSV_STATUS_PARSE_ERROR);
 
             out_row->ptr = p;
             out_row->len = rowLen;

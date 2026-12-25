@@ -131,7 +131,8 @@ void csv_reader_close(CsvReader *reader);
  * @reader: Reader handle.
  * @out_row: Borrowed row view backed by reader-owned storage.
  * @return: CSV_STATUS_OK on success, CSV_STATUS_EOF when no more rows are
- *          available, CSV_STATUS_PARSE_ERROR for malformed quoted rows,
+ *          available, CSV_STATUS_PARSE_ERROR for malformed quoted rows or
+ *          embedded NUL bytes,
  *          otherwise a failure status.
  * @notes: The returned row view is valid until the next csv_reader_next_row()
  *         call on the same reader or until csv_reader_close().

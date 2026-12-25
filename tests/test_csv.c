@@ -21,11 +21,11 @@ void tearDown(void)
 {
 }
 
-static void csv_write_temp_file(CsvTempFile* temp_file, const char* contents)
+static void csv_write_temp_file_bytes(CsvTempFile* temp_file, const char* contents,
+                                      size_t length)
 {
     int fd = -1;
     FILE* file = NULL;
-    size_t length = 0U;
 
     TEST_ASSERT_NOT_NULL(temp_file);
     TEST_ASSERT_NOT_NULL(contents);
@@ -39,10 +39,15 @@ static void csv_write_temp_file(CsvTempFile* temp_file, const char* contents)
     file = fdopen(fd, "wb");
     TEST_ASSERT_NOT_NULL(file);
 
-    length = strlen(contents);
     TEST_ASSERT_EQUAL_UINT64(length,
                              fwrite(contents, 1U, length, file));
     TEST_ASSERT_EQUAL_INT(0, fclose(file));
+}
+
+static void csv_write_temp_file(CsvTempFile* temp_file, const char* contents)
+{
+    TEST_ASSERT_NOT_NULL(contents);
+    csv_write_temp_file_bytes(temp_file, contents, strlen(contents));
 }
 
 static void csv_fixture_path(const char* relative_path,
@@ -330,6 +335,24 @@ void test_csv_reader_reports_parse_error_for_garbage_after_quote(void)
     TEST_ASSERT_EQUAL_INT(CSV_STATUS_OK, csv_reader_next_row(reader, &row));
     TEST_ASSERT_EQUAL_INT(CSV_STATUS_PARSE_ERROR,
                           csv_reader_next_col(reader, &row, &field));
+    csv_reader_close_temp_file(reader, &temp_file);
+}
+
+void test_csv_reader_rejects_embedded_nul(void)
+{
+    static const char contents[] = "a\0b,c\nok,2\n";
+    static const char* const fields[] = {"ok", "2"};
+    CsvTempFile temp_file;
+    CsvReader* reader = NULL;
+    CsvStringView row;
+
+    csv_write_temp_file_bytes(&temp_file, contents, sizeof(contents) - 1U);
+    TEST_ASSERT_EQUAL_INT(CSV_STATUS_OK, csv_reader_open(&reader, temp_file.path));
+    TEST_ASSERT_EQUAL_INT(CSV_STATUS_PARSE_ERROR, csv_reader_next_row(reader, &row));
+    TEST_ASSERT_NULL(row.ptr);
+    TEST_ASSERT_EQUAL_UINT64(0, row.len);
+    TEST_ASSERT_EQUAL_INT(CSV_STATUS_OK, csv_reader_next_row(reader, &row));
+    csv_assert_row_fields_view(reader, &row, fields, 2U);
     csv_reader_close_temp_file(reader, &temp_file);
 }
 
@@ -703,6 +726,26 @@ static CsvReader* csv_reader_open_from_stream(const char* contents,
                           csv_reader_open_stream(&reader, *out_stream));
     TEST_ASSERT_NOT_NULL(reader);
     return reader;
+}
+
+void test_csv_stream_rejects_embedded_nul_at_eof(void)
+{
+    static const char contents[] = "\"a\0b\",c";
+    FILE* stream = tmpfile();
+    CsvReader* reader = NULL;
+    CsvStringView row;
+
+    TEST_ASSERT_NOT_NULL(stream);
+    TEST_ASSERT_EQUAL_UINT64(sizeof(contents) - 1U,
+                             fwrite(contents, 1U, sizeof(contents) - 1U, stream));
+    rewind(stream);
+    TEST_ASSERT_EQUAL_INT(CSV_STATUS_OK, csv_reader_open_stream(&reader, stream));
+    TEST_ASSERT_EQUAL_INT(CSV_STATUS_PARSE_ERROR, csv_reader_next_row(reader, &row));
+    TEST_ASSERT_NULL(row.ptr);
+    TEST_ASSERT_EQUAL_UINT64(0, row.len);
+    TEST_ASSERT_EQUAL_INT(CSV_STATUS_EOF, csv_reader_next_row(reader, &row));
+    csv_reader_close(reader);
+    TEST_ASSERT_EQUAL_INT(0, fclose(stream));
 }
 
 void test_csv_stream_reads_simple_rows(void)
